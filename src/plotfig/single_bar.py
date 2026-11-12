@@ -180,6 +180,7 @@ def _statistics(
     asterisk_color,
     y_base,
     interval,
+    interval_segment_count,
     p_threshold=0.05,
     near_threshold=None,
     near_symbol="#",
@@ -204,6 +205,7 @@ def _statistics(
             y_max = ax.get_ylim()[1]
             y_base = y_base or np.max(all_values)
             interval = interval or (y_max - np.max(all_values)) / (len(comparisons) + 1)
+            print(f"{y_base=}, {interval=}")
 
             color = (
                 "b"
@@ -217,7 +219,7 @@ def _statistics(
                 y_base,
                 interval,
                 line_color=statistical_line_color,
-                star_offset=interval / 5,
+                star_offset=interval / interval_segment_count,
                 fontsize=asterisk_fontsize,
                 color=color,
                 p_threshold=p_threshold,
@@ -311,6 +313,7 @@ def plot_one_group_bar_figure(
     near_color: str = "k",
     y_base: float | None = None,
     interval: float | None = None,
+    interval_segment_count: int = 5,
     ax_bottom_is_0: bool = False,
     y_max_tick_is_1: bool = False,
     math_text: bool = True,
@@ -606,6 +609,7 @@ def plot_one_group_bar_figure(
             asterisk_color,
             y_base,
             interval,
+            interval_segment_count,
             p_threshold,
             near_threshold,
             near_symbol,
@@ -669,6 +673,7 @@ def plot_one_group_box_figure(
     near_color: str = "k",
     y_base: float | None = None,
     interval: float | None = None,
+    interval_segment_count: int = 5,
     ax_bottom_is_0: bool = False,
     y_max_tick_is_1: bool = False,
     math_text: bool = True,
@@ -1092,6 +1097,7 @@ def plot_one_group_box_figure(
             asterisk_color,
             y_base,
             interval,
+            interval_segment_count,
             p_threshold,
             near_threshold,
             near_symbol,
@@ -1146,6 +1152,7 @@ def plot_one_group_violin_figure(
     near_color: str = "k",
     y_base: float | None = None,
     interval: float | None = None,
+    interval_segment_count: int = 5,
     ax_bottom_is_0: bool = False,
     y_max_tick_is_1: bool = False,
     math_text: bool = True,
@@ -1472,6 +1479,7 @@ def plot_one_group_violin_figure(
             asterisk_color,
             y_base,
             interval,
+            interval_segment_count,
             p_threshold,
             near_threshold,
             near_symbol,
