@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.1](https://github.com/RicardoRyn/plotfig/compare/v2.2.0...v2.2.1) (2026-12-14)
+
+
+### Bug Fixes 🔧
+
+* **bar:** base y-axis range on drawn elements ([db94132](https://github.com/RicardoRyn/plotfig/commit/db9413236d0320aac284429478f25c082d847999))
+
 ## [2.2.0](https://github.com/RicardoRyn/plotfig/compare/v2.1.0...v2.2.0) (2026-12-14)
 
 
