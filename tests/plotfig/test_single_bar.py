@@ -340,3 +340,125 @@ class TestPlotSingleBarFigureEdgeCases:
             self.similar_data, ax=self.ax, statistic=True, test_method=["ttest_ind"]
         )
         assert isinstance(result, Axes)
+
+
+class TestPlotSingleBarFigureGoldenRatioEnvelope:
+    """测试 y 轴黄金比例的作用对象是「已绘制元素的 y 向包络」而非原始数据极值"""
+
+    GOLDEN_RATIO = 1 / ((1 + 5**0.5) / 2)  # 1/φ ≈ 0.618
+
+    def setup_method(self):
+        """测试前初始化：创建图形和基础测试数据"""
+        self.fig, self.ax = plt.subplots()
+        self.basic_data = [[1, 2, 3], [4, 5, 6]]
+
+    def teardown_method(self):
+        """测试后清理：关闭图形"""
+        plt.close(self.fig)
+
+    @staticmethod
+    def _summaries(data, errorbar_type):
+        means = np.array([np.mean(d) for d in data])
+        errors = np.array(
+            [
+                np.std(d, ddof=1)
+                if errorbar_type == "sd"
+                else np.std(d, ddof=1) / np.sqrt(len(d))
+                for d in data
+            ]
+        )
+        return means, errors
+
+    def test_without_dots(self):
+        """不画散点时，0.618 量的是「柱底 0 ~ 最高误差条帽」"""
+        plot_one_group_bar_figure(self.basic_data, ax=self.ax, show_dots=False)
+        means, errors = self._summaries(self.basic_data, "sd")
+        content_range = np.max(means + errors) - 0
+        ylim = self.ax.get_ylim()
+        assert content_range / (ylim[1] - ylim[0]) == pytest.approx(
+            self.GOLDEN_RATIO, abs=1e-6
+        )
+
+    def test_without_dots_upper_errorbar(self):
+        """errorbar_mode="upper" 时下须未绘制，包络下界仍由柱底 0 决定"""
+        plot_one_group_bar_figure(
+            self.basic_data, ax=self.ax, show_dots=False, errorbar_mode="upper"
+        )
+        means, errors = self._summaries(self.basic_data, "sd")
+        content_range = np.max(means + errors) - 0
+        ylim = self.ax.get_ylim()
+        assert content_range / (ylim[1] - ylim[0]) == pytest.approx(
+            self.GOLDEN_RATIO, abs=1e-6
+        )
+
+    def test_without_dots_se_errorbar(self):
+        """errorbar_type="se" 时包络改用 mean±se"""
+        plot_one_group_bar_figure(
+            self.basic_data, ax=self.ax, show_dots=False, errorbar_type="se"
+        )
+        means, errors = self._summaries(self.basic_data, "se")
+        content_range = np.max(means + errors) - 0
+        ylim = self.ax.get_ylim()
+        assert content_range / (ylim[1] - ylim[0]) == pytest.approx(
+            self.GOLDEN_RATIO, abs=1e-6
+        )
+
+    def test_without_dots_tighter_than_with_dots(self):
+        """不画散点时轴范围应比画散点时收紧（离群点不再决定留白）"""
+        data = [[1, 2, 3], [4, 5, 20]]
+        means, errors = self._summaries(data, "sd")
+        assert np.max(data[1]) > np.max(means + errors)
+        plot_one_group_bar_figure(data, ax=self.ax, show_dots=True)
+        ylim_with_dots = self.ax.get_ylim()
+        plot_one_group_bar_figure(data, ax=self.ax, show_dots=False)
+        ylim_without_dots = self.ax.get_ylim()
+        assert ylim_without_dots[1] < ylim_with_dots[1]
+        assert ylim_without_dots[0] > ylim_with_dots[0]
+
+    def test_errorbar_cap_above_data_max(self):
+        """画散点但误差条帽高于数据最大值时，包络应取误差条帽"""
+        data = [[0, 10, 10, 10, 10]]
+        plot_one_group_bar_figure(data, ax=self.ax, show_dots=True)
+        means, errors = self._summaries(data, "sd")
+        assert means[0] + errors[0] > np.max(data[0])
+        content_range = means[0] + errors[0] - 0
+        ylim = self.ax.get_ylim()
+        assert content_range / (ylim[1] - ylim[0]) == pytest.approx(
+            self.GOLDEN_RATIO, abs=1e-6
+        )
+
+    def test_explicit_y_lim_not_overridden(self):
+        """显式指定 y_lim 时不使用包络计算"""
+        result = plot_one_group_bar_figure(
+            self.basic_data, ax=self.ax, show_dots=False, y_lim=(0, 10)
+        )
+        assert result.get_ylim() == (0, 10)
+
+    def test_ax_bottom_is_0(self):
+        """ax_bottom_is_0=True 时轴底固定为 0"""
+        result = plot_one_group_bar_figure(
+            self.basic_data, ax=self.ax, show_dots=False, ax_bottom_is_0=True
+        )
+        assert result.get_ylim()[0] == 0
+
+    def test_statistic_annotation_inside_axes_without_dots(self):
+        """不画散点且离群点被裁出轴外时，显著性标注仍须落在轴范围内"""
+        rng = np.random.default_rng(0)
+        data = [
+            rng.normal(5, 1, 100),
+            np.concatenate([rng.normal(6, 1, 99), [1000.0]]),
+        ]
+        plot_one_group_bar_figure(
+            data,
+            ax=self.ax,
+            show_dots=False,
+            errorbar_type="se",
+            statistic=True,
+            test_method=["external"],
+            p_list=[0.01],
+        )
+        ylim = self.ax.get_ylim()
+        assert np.max(data[1]) > ylim[1]
+        assert self.ax.texts, "应至少存在一个显著性星号"
+        for text in self.ax.texts:
+            assert ylim[0] <= text.get_position()[1] <= ylim[1]
