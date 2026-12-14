@@ -205,7 +205,6 @@ def _statistics(
             y_max = ax.get_ylim()[1]
             y_base = y_base or np.max(all_values)
             interval = interval or (y_max - np.max(all_values)) / (len(comparisons) + 1)
-            print(f"{y_base=}, {interval=}")
 
             color = (
                 "b"
@@ -584,9 +583,21 @@ def plot_one_group_bar_figure(
     )
     ax.set_ylabel(y_label_name, fontsize=y_label_fontsize)
     all_values = np.concatenate([np.asarray(x) for x in data]).ravel()
+    # 黄金比例量的是「已绘制元素的 y 向包络」而非原始数据极值：
+    # 柱体（柱底恒为 0）、误差条（"upper" 模式未绘制下须，不计下界）、散点（仅 show_dots 时可见）
+    means_arr = np.asarray(means)
+    error_arr = np.asarray(error_values)
+    lower_bounds = [0.0, *means]
+    if errorbar_mode == "both":
+        lower_bounds += list(means_arr - error_arr)
+    upper_bounds = [0.0, *(means_arr + error_arr)]
+    if show_dots:
+        lower_bounds.append(float(all_values.min()))
+        upper_bounds.append(float(all_values.max()))
+    ink_envelope = np.array([min(lower_bounds), max(upper_bounds)])
     set_yaxis(
         ax,
-        all_values,
+        ink_envelope,
         y_lim=y_lim,
         ax_bottom_is_0=ax_bottom_is_0,
         y_max_tick_is_1=y_max_tick_is_1,
@@ -597,13 +608,19 @@ def plot_one_group_bar_figure(
 
     # 添加统计显著性标记
     if statistic:
+        # _statistics 仅用 all_values 的最大值确定 y_base 与 interval。
+        # 不画散点时数据极值可能超出新轴范围，需以可见内容顶部为基准，避免标注被画出轴外。
+        stats_values = all_values
+        visible_top = float(ink_envelope[1])
+        if not show_dots and float(all_values.max()) > visible_top:
+            stats_values = np.array([visible_top])
         _statistics(
             data,
             test_method,
             p_list,
             popmean,
             ax,
-            all_values,
+            stats_values,
             statistical_line_color,
             asterisk_fontsize,
             asterisk_color,
@@ -1072,9 +1089,31 @@ def plot_one_group_box_figure(
         rotation=y_tick_rotation,
     )
     ax.set_ylabel(y_label_name, fontsize=y_label_fontsize)
+    # 黄金比例量的是「已绘制元素的 y 向包络」而非原始数据极值：
+    # 箱体/中位线必在须线范围内，故以须线端点为基础；
+    # 均值标记可能超出须线，离群值与散点则按各自是否真正绘制决定是否计入。
+    lower_bounds, upper_bounds = [], []
+    for i, d in enumerate(data):
+        _, _, _, _, low_w, up_w, is_flier = box_stats[i]
+        lower_bounds.append(low_w)
+        upper_bounds.append(up_w)
+        if show_mean:
+            mean_val = float(np.mean(d))
+            lower_bounds.append(mean_val)
+            upper_bounds.append(mean_val)
+        if show_fliers:
+            fliers = np.asarray(d)[is_flier]
+            if len(fliers) > 0:
+                lower_bounds.append(float(fliers.min()))
+                upper_bounds.append(float(fliers.max()))
+        elif show_dots:
+            # 未单独绘制离群值时，散点包含全部数据点（含离群值）
+            lower_bounds.append(float(np.min(d)))
+            upper_bounds.append(float(np.max(d)))
+    ink_envelope = np.array([min(lower_bounds), max(upper_bounds)])
     set_yaxis(
         ax,
-        all_values_flat,
+        ink_envelope,
         y_lim=y_lim,
         ax_bottom_is_0=ax_bottom_is_0,
         y_max_tick_is_1=y_max_tick_is_1,
@@ -1085,13 +1124,19 @@ def plot_one_group_box_figure(
 
     # --- 添加统计显著性标记 ---
     if statistic:
+        # _statistics 仅用 all_values 的最大值确定 y_base 与 interval。
+        # 离群值与散点都不绘制时数据极值可能超出新轴范围，需以可见内容顶部为基准。
+        stats_values = all_values_flat
+        visible_top = float(ink_envelope[1])
+        if float(all_values_flat.max()) > visible_top:
+            stats_values = np.array([visible_top])
         _statistics(
             data,
             test_method,
             p_list,
             popmean,
             ax,
-            all_values_flat,
+            stats_values,
             statistical_line_color,
             asterisk_fontsize,
             asterisk_color,
