@@ -369,26 +369,38 @@ class TestPlotSingleBarFigureGoldenRatioEnvelope:
         )
         return means, errors
 
-    def test_without_dots(self):
-        """不画散点时，0.618 量的是「柱底 0 ~ 最高误差条帽」"""
-        plot_one_group_bar_figure(self.basic_data, ax=self.ax, show_dots=False)
-        means, errors = self._summaries(self.basic_data, "sd")
-        content_range = np.max(means + errors) - 0
+    @staticmethod
+    def _envelope(data, errorbar_type, errorbar_mode="both", show_dots=False):
+        """与实现一致的包络：误差条（upper 模式下界取均值）+ 可选散点，不含柱底 0"""
+        means, errors = TestPlotSingleBarFigureGoldenRatioEnvelope._summaries(
+            data, errorbar_type
+        )
+        lower = np.min(means - errors) if errorbar_mode == "both" else np.min(means)
+        upper = np.max(means + errors)
+        if show_dots:
+            flat = np.concatenate([np.asarray(d) for d in data])
+            lower = min(lower, flat.min())
+            upper = max(upper, flat.max())
+        return lower, upper
+
+    def _assert_ratio(self, lower, upper):
         ylim = self.ax.get_ylim()
-        assert content_range / (ylim[1] - ylim[0]) == pytest.approx(
+        assert (upper - lower) / (ylim[1] - ylim[0]) == pytest.approx(
             self.GOLDEN_RATIO, abs=1e-6
         )
 
+    def test_without_dots(self):
+        """不画散点时，0.618 量的是「最低下误差条 ~ 最高上误差条帽」"""
+        plot_one_group_bar_figure(self.basic_data, ax=self.ax, show_dots=False)
+        self._assert_ratio(*self._envelope(self.basic_data, "sd"))
+
     def test_without_dots_upper_errorbar(self):
-        """errorbar_mode="upper" 时下须未绘制，包络下界仍由柱底 0 决定"""
+        """errorbar_mode="upper" 时下须未绘制，包络下界取柱顶（均值）"""
         plot_one_group_bar_figure(
             self.basic_data, ax=self.ax, show_dots=False, errorbar_mode="upper"
         )
-        means, errors = self._summaries(self.basic_data, "sd")
-        content_range = np.max(means + errors) - 0
-        ylim = self.ax.get_ylim()
-        assert content_range / (ylim[1] - ylim[0]) == pytest.approx(
-            self.GOLDEN_RATIO, abs=1e-6
+        self._assert_ratio(
+            *self._envelope(self.basic_data, "sd", errorbar_mode="upper")
         )
 
     def test_without_dots_se_errorbar(self):
@@ -396,12 +408,22 @@ class TestPlotSingleBarFigureGoldenRatioEnvelope:
         plot_one_group_bar_figure(
             self.basic_data, ax=self.ax, show_dots=False, errorbar_type="se"
         )
-        means, errors = self._summaries(self.basic_data, "se")
-        content_range = np.max(means + errors) - 0
+        self._assert_ratio(*self._envelope(self.basic_data, "se"))
+
+    def test_with_dots_same_as_data_extremes(self):
+        """画散点且误差条未超出数据极值时，结果与旧行为（按数据极值）一致"""
+        plot_one_group_bar_figure(self.basic_data, ax=self.ax, show_dots=True)
+        flat = np.concatenate([np.asarray(d) for d in self.basic_data])
+        self._assert_ratio(flat.min(), flat.max())
+
+    def test_high_values_axis_not_from_zero(self):
+        """数据都在 100 附近时轴范围应在 99~101 量级，而不是从 0 开始"""
+        data = [[100.0, 100.618]]
+        plot_one_group_bar_figure(data, ax=self.ax)
         ylim = self.ax.get_ylim()
-        assert content_range / (ylim[1] - ylim[0]) == pytest.approx(
-            self.GOLDEN_RATIO, abs=1e-6
-        )
+        assert 99 < ylim[0] < 100
+        assert 100 < ylim[1] < 102
+        self._assert_ratio(*self._envelope(data, "sd", show_dots=True))
 
     def test_without_dots_tighter_than_with_dots(self):
         """不画散点时轴范围应比画散点时收紧（离群点不再决定留白）"""
@@ -413,7 +435,9 @@ class TestPlotSingleBarFigureGoldenRatioEnvelope:
         plot_one_group_bar_figure(data, ax=self.ax, show_dots=False)
         ylim_without_dots = self.ax.get_ylim()
         assert ylim_without_dots[1] < ylim_with_dots[1]
-        assert ylim_without_dots[0] > ylim_with_dots[0]
+        span_with = ylim_with_dots[1] - ylim_with_dots[0]
+        span_without = ylim_without_dots[1] - ylim_without_dots[0]
+        assert span_without < span_with
 
     def test_errorbar_cap_above_data_max(self):
         """画散点但误差条帽高于数据最大值时，包络应取误差条帽"""
@@ -421,11 +445,7 @@ class TestPlotSingleBarFigureGoldenRatioEnvelope:
         plot_one_group_bar_figure(data, ax=self.ax, show_dots=True)
         means, errors = self._summaries(data, "sd")
         assert means[0] + errors[0] > np.max(data[0])
-        content_range = means[0] + errors[0] - 0
-        ylim = self.ax.get_ylim()
-        assert content_range / (ylim[1] - ylim[0]) == pytest.approx(
-            self.GOLDEN_RATIO, abs=1e-6
-        )
+        self._assert_ratio(*self._envelope(data, "sd", show_dots=True))
 
     def test_explicit_y_lim_not_overridden(self):
         """显式指定 y_lim 时不使用包络计算"""

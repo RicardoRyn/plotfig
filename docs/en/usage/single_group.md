@@ -223,8 +223,9 @@ ax2 = plot_one_group_bar_figure(
 ### About the Y Axis
 
 By default, `plot_one_group_bar_figure` automatically computes the distance between the highest and lowest points of all drawn elements (bars, error bars, and optional dots) and sets it to 0.618 (the golden ratio) of the y-axis span to optimize visual appearance.
-Bars are anchored at 0, so the lower bound always includes 0; with `errorbar_mode="upper"` only the upper whisker is drawn and thus only the upper bound accounts for error bars; dots are included only when `show_dots=True`. In other words, when `show_dots=False` the y-axis range is determined solely by the envelope of the bars and error bars.
-`plot_one_group_box_figure` follows the same rule: the envelope is built from the whisker ends plus the optional mean marker (`show_mean`), fliers (`show_fliers`) and dots (`show_dots`); with both `show_dots=False` and `show_fliers=False`, outliers no longer stretch the y-axis. For `plot_one_group_violin_figure` the envelope is the violin body itself (data extremes plus a `(max-min)/5` buffer), and since dots lie inside the body, toggling them does not change the y-axis.
+
+The envelope is determined by the error bars and the dots: with `errorbar_mode="both"` it spans `mean±err`, and with `errorbar_mode="upper"` (no lower whisker drawn) the lower bound is the bar top (the mean); dots are included only when `show_dots=True`. The bars themselves are not part of the envelope — they are drawn from 0, and when the data is far from 0 the bar base lies outside the axis and is simply clipped (e.g. data around 100 yields a y-axis spanning roughly 99 to 101). In other words, when `show_dots=False` the y-axis range is determined solely by the error bars.
+
 If you want to manually set the y-axis range, you can use `y_lim`.
 
 

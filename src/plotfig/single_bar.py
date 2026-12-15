@@ -584,13 +584,16 @@ def plot_one_group_bar_figure(
     ax.set_ylabel(y_label_name, fontsize=y_label_fontsize)
     all_values = np.concatenate([np.asarray(x) for x in data]).ravel()
     # 黄金比例量的是「已绘制元素的 y 向包络」而非原始数据极值：
-    # 柱体（柱底恒为 0）、误差条（"upper" 模式未绘制下须，不计下界）、散点（仅 show_dots 时可见）
+    # 只由误差条与散点决定。柱体从 0 画起，但数据远离 0 时柱底本就在轴范围之外、
+    # 会被轴底裁断，因此 0 与柱顶（均值）都不计入包络：均值始终落在 mean±err 之内。
     means_arr = np.asarray(means)
     error_arr = np.asarray(error_values)
-    lower_bounds = [0.0, *means]
     if errorbar_mode == "both":
-        lower_bounds += list(means_arr - error_arr)
-    upper_bounds = [0.0, *(means_arr + error_arr)]
+        lower_bounds = list(means_arr - error_arr)
+    else:
+        # "upper" 模式未绘制下须，下界由柱顶（均值）决定
+        lower_bounds = list(means_arr)
+    upper_bounds = list(means_arr + error_arr)
     if show_dots:
         lower_bounds.append(float(all_values.min()))
         upper_bounds.append(float(all_values.max()))

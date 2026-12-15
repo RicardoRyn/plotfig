@@ -241,8 +241,9 @@ ax2 = plot_one_group_bar_figure(
 
 
 `plot_one_group_bar_figure` 默认会自动计算「所有已绘制元素（柱体、误差条、可选散点）」的最高点与最低点之间的距离，并将其设置为 y 轴长度的 0.618（即黄金比例），以优化视觉效果。
-柱体的柱底固定在 0，因此下界至少包含 0；误差条在 `errorbar_mode="upper"` 时只绘制上须，故只计入上界；散点仅在 `show_dots=True` 时计入。也就是说 `show_dots=False` 时，y 轴范围只由柱体和误差条的包络决定。
-`plot_one_group_box_figure` 同理：包络由须线端点、可选的均值标记（`show_mean`）、离群值（`show_fliers`）与散点（`show_dots`）共同决定；当 `show_dots=False` 且 `show_fliers=False` 时，离群值不再撑大 y 轴。`plot_one_group_violin_figure` 的包络则是小提琴本体的上下沿（数据极值外加 `(max-min)/5` 的 buffer），散点位于本体范围内，因此开关散点不影响 y 轴。
+
+包络由误差条与散点共同决定：`errorbar_mode="both"` 时为 `mean±err` 的范围，`errorbar_mode="upper"` 时下须未绘制，下界取柱顶（均值）；散点仅在 `show_dots=True` 时计入。柱体本身不计入包络——柱子从 0 画起，而数据远离 0 时柱底本就在轴范围之外、会被轴底裁断（例如数据都在 100 附近时，y 轴只显示 99 到 101 左右的范围）。也就是说 `show_dots=False` 时，y 轴范围只由误差条决定。
+
 如果希望手动设置 y 轴范围，可以使用 `y_lim` 参数来自定义。
 
 
