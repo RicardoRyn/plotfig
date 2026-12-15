@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.2](https://github.com/RicardoRyn/plotfig/compare/v2.2.1...v2.2.2) (2026-12-15)
+
+
+### Bug Fixes 🔧
+
+* **bar:** compute y-axis envelope from error bars ([9193ad2](https://github.com/RicardoRyn/plotfig/commit/9193ad246a283a1a94f608a3bb707ac2afaf7a5c))
+
 ## [2.2.1](https://github.com/RicardoRyn/plotfig/compare/v2.2.0...v2.2.1) (2026-12-14)
 
 
