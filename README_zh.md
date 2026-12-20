@@ -6,7 +6,7 @@
 
 [![PyPI version](https://badge.fury.io/py/plotfig.svg)](https://badge.fury.io/py/plotfig)
 [![Python version](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
 一个专为认知神经科学研究设计的 Python 可视化库，提供高效、易用且美观的绘图工具。
 
@@ -56,3 +56,7 @@ pip install plotfig
 ## 贡献
 
 欢迎提交 Issue 或 PR！无论是 Bug 报告、功能建议还是文档改进，都非常欢迎在 [Issue](https://github.com/RicardoRyn/plotfig/issues) 中提出。
+
+## 许可证
+
+[MITNC-1.0](LICENSE)
