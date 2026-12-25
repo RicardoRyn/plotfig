@@ -6,7 +6,7 @@
 
 [![PyPI version](https://badge.fury.io/py/plotfig.svg)](https://badge.fury.io/py/plotfig)
 [![Python version](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
-[![License](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
 
 A Python visualization library designed for cognitive neuroscience research, providing efficient, easy-to-use, and beautiful plotting tools.
 
@@ -59,4 +59,4 @@ We welcome Issues and PRs! Whether it's bug reports, feature suggestions, or doc
 
 ## License
 
-[MITNC-1.0](LICENSE)
+[MITNC-1.1](LICENSE)
